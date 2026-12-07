@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Ops</title><style>
+:root{font:1rem/1.5 system-ui;color:#172b30;background:#f7f8f5}body{max-width:48rem;margin:3rem auto;padding:0 1rem}
+section{border-top:1px solid #bdc9c4;padding:1rem 0}h1,h2{line-height:1.2}label{display:block;margin:.5rem 0}
+input,textarea,button{font:inherit;padding:.4rem .65rem;border:1px solid #778a82;border-radius:.3rem}
+textarea{width:100%;box-sizing:border-box}button{cursor:pointer;background:#1b4c43;color:white}li{margin:.5rem 0}
+</style></head><body><main><h1>Personal Ops</h1>
+<section><h2>Tasks</h2>
+<form method="post" action="/tasks"><input type="hidden" name="csrf" value="{{ token }}">
+<label>Task <input name="title" maxlength="180" required></label><label>Due date <input type="date" name="due"></label><button>Add task</button></form>
+<ul>{% for task in tasks %}<li><form method="post" action="/tasks/{{ task.todo_id }}/toggle">
+<input type="hidden" name="csrf" value="{{ token }}">{% if task.completed %}<s>{{ task.title }}</s>{% else %}{{ task.title }}{% endif %}
+{% if task.due_at %}<small>Due {{ task.due_at }}</small>{% endif %}
+<button>{{ "Reopen" if task.completed else "Complete" }}</button></form></li>{% endfor %}</ul></section>
+<section><h2>My plan</h2><form method="post" action="/plan"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="revision" value="{{ revision }}">
+<label for="plan">Plan text</label><textarea id="plan" name="content" rows="10" required>{{ plan }}</textarea><button>Save plan</button></form></section>
+</main></body></html>

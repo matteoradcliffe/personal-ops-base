@@ -1,0 +1,11 @@
+# Only explicitly listed distribution files are eligible for ordinary staging.
+*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/dashboard.py
+!/plan.py
+!/todos.py
+!/templates/
+/templates/*
+!/templates/home.html
