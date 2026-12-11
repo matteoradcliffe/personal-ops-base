@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="{{ profile.theme }}" data-accent="{{ profile.accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Budget · Personal Ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/budget.css">
+</head>
+<body>
+{% macro budget_fields() %}
+  <input type="hidden" name="csrf" value="{{ token }}">
+  <input type="hidden" name="month" value="{{ month }}">
+{% endmacro %}
+
+{% macro amount_field(label, name, cents=none, required=true) %}
+  <label>{{ label }}<input type="text" inputmode="decimal" name="{{ name }}" maxlength="12" value="{{ money_input(cents) if cents is not none else '' }}"{% if required %} required{% endif %}></label>
+{% endmacro %}
+
+{% macro category_field(field_id, selected=none, required=false) %}
+  <div class="budget-field">
+    <label for="{{ field_id }}">{{ 'Category' if required else 'Category (required for expenses)' }}</label>
+    <select id="{{ field_id }}" name="category_id"{% if required %} required{% endif %}>
+    <option value="">{{ 'Choose a category' if required else 'No category (income only)' }}</option>
+    {% for category in budget.categories %}
+    <option value="{{ category.id }}"{% if selected == category.id %} selected{% endif %}>{{ category.name }}</option>
+    {% endfor %}
+  </select>
+  </div>
+{% endmacro %}
+
+{% macro transaction_form(action, submit_label, transaction=none) %}
+  <form class="budget-fields" method="post" action="{{ action }}">
+    {{ budget_fields() }}
+    {% set field_prefix = 'transaction-' ~ transaction.id if transaction else 'transaction-new' %}
+    <div class="budget-field">
+      <label for="{{ field_prefix }}-kind">Type</label>
+      <select id="{{ field_prefix }}-kind" name="kind">
+      <option value="expense"{% if transaction and transaction.kind == 'expense' %} selected{% endif %}>Expense</option>
+      <option value="income"{% if transaction and transaction.kind == 'income' %} selected{% endif %}>Income</option>
+      </select>
+    </div>
+    <label>Date<input type="date" name="date" value="{{ transaction.entry_date if transaction else entry_date }}" required></label>
+    <label class="budget-full">Description<input name="title" maxlength="120" value="{{ transaction.title if transaction else '' }}" required></label>
+    {{ amount_field('Amount (USD)', 'amount', transaction.amount_cents if transaction else none) }}
+    {{ category_field(field_prefix ~ '-category', transaction.category_id if transaction else none) }}
+    <button type="submit" class="budget-full">{{ submit_label }}</button>
+  </form>
+{% endmacro %}
+
+{% macro bill_form(bill=none) %}
+  <form class="budget-fields" method="post" action="{{ '/budget/bills/' ~ bill.id ~ '/edit' if bill else '/budget/bills' }}">
+    {{ budget_fields() }}
+    <label class="budget-full">Bill name<input name="title" maxlength="120" value="{{ bill.title if bill else '' }}" required></label>
+    <label>First due date<input name="date" type="date" value="{{ bill.schedule_date if bill else entry_date }}" required></label>
+    {{ amount_field('Amount (USD)', 'amount', bill.amount_cents if bill else none) }}
+    {{ category_field(('bill-' ~ bill.id if bill else 'bill-new') ~ '-category', bill.category_id if bill else none, true) }}
+    <label class="budget-check"><input type="checkbox" name="recurring" value="on"{% if bill and bill.recurring %} checked{% endif %}><span>Repeat monthly</span></label>
+    <button type="submit" class="budget-full">{{ 'Save bill' if bill else 'Add bill' }}</button>
+  </form>
+{% endmacro %}
+
+{% macro goal_form(action, submit_label, goal=none) %}
+  <form class="budget-fields" method="post" action="{{ action }}">
+    {{ budget_fields() }}
+    <label class="budget-full">Goal name<input name="title" maxlength="120" value="{{ goal.title if goal else '' }}" required></label>
+    {{ amount_field('Target (USD)', 'target', goal.target_cents if goal else none) }}
+    {{ amount_field('Saved (USD)', 'saved', goal.saved_cents if goal else 0) }}
+    <button type="submit" class="budget-full">{{ submit_label }}</button>
+  </form>
+{% endmacro %}
+
+{% macro delete_form(action, label) %}
+  <form class="budget-delete" method="post" action="{{ action }}">
+    {{ budget_fields() }}
+    <button type="submit" class="quiet budget-danger">{{ label }}</button>
+  </form>
+{% endmacro %}
+
+<main class="workspace budget-page">
+  <header class="page-header budget-head">
+    <h1>Budget</h1>
+    <a class="page-link" href="/">Dashboard</a>
+  </header>
+  {% if demo %}<p class="demo-notice">Demo data is temporary.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% elif notice %}<p class="budget-notice" role="status">{{ notice }}</p>{% endif %}
+  <div class="budget-month-controls">
+    <nav class="budget-month" aria-label="Budget month">
+      {% if previous_month %}<a class="quiet" href="/budget?month={{ previous_month }}" aria-label="Previous month">‹</a>{% endif %}
+      <strong>{{ month_label }}</strong>
+      {% if next_month %}<a class="quiet" href="/budget?month={{ next_month }}" aria-label="Next month">›</a>{% endif %}
+    </nav>
+    <form method="get" action="/budget" class="budget-month-picker">
+      <label for="budget-month-select">Jump to month</label>
+      <input id="budget-month-select" name="month" type="month" value="{{ month }}" required>
+      <button type="submit" class="quiet">Go</button>
+    </form>
+  </div>
+
+  {% set balance = budget.received_cents - budget.spent_cents %}
+  <dl class="budget-metrics" aria-label="Monthly summary">
+    <div><dt>Planned income</dt><dd>{{ money(budget.planned_income_cents) }}</dd></div>
+    <div><dt>Received</dt><dd>{{ money(budget.received_cents) }}</dd></div>
+    <div><dt>Spent</dt><dd>{{ money(budget.spent_cents) }}</dd></div>
+    <div><dt>Net this month</dt><dd{% if balance < 0 %} class="budget-danger"{% endif %}>{{ money(balance) }}</dd></div>
+  </dl>
+
+  <nav class="budget-sections" aria-label="Budget sections">
+    <a href="#budget-transactions">Transactions</a>
+    <a href="#budget-bills">Bills</a>
+    <a href="#budget-categories">Plan and categories</a>
+    <a href="#budget-goals">Savings goals</a>
+  </nav>
+
+  <div class="budget-grid">
+    <div class="budget-stack">
+      <section class="panel" id="budget-transactions" aria-labelledby="budget-transactions-title">
+        <h2 id="budget-transactions-title">Transactions</h2>
+        <details class="budget-add">
+          <summary>Add a transaction</summary>
+          {{ transaction_form('/budget/transactions', 'Add transaction') }}
+        </details>
+        <ul class="budget-records" role="list">
+          {% for transaction in budget.transactions %}
+          <li>
+            <div class="budget-record-head">
+              <div><strong>{{ transaction.title }}</strong><p><time datetime="{{ transaction.entry_date }}">{{ transaction.entry_date }}</time> · {{ transaction.category_name or ('Income' if transaction.kind == 'income' else 'Uncategorized') }}</p></div>
+              <strong class="budget-record-amount{% if transaction.kind == 'income' %} budget-income{% endif %}">{{ money(transaction.amount_cents if transaction.kind == 'income' else -transaction.amount_cents) }}</strong>
+            </div>
+            {% if transaction.bill_id is not none %}
+            <p class="budget-linked">Bill payment · <a href="/budget?month={{ transaction.bill_month }}#budget-bill-{{ transaction.bill_id }}">Manage in Bills</a></p>
+            {% else %}
+            <details class="budget-edit">
+              <summary aria-label="Edit {{ transaction.title }}">Edit transaction</summary>
+              {{ transaction_form('/budget/transactions/' ~ transaction.id ~ '/edit', 'Save transaction', transaction) }}
+              {{ delete_form('/budget/transactions/' ~ transaction.id ~ '/delete', 'Delete transaction') }}
+            </details>
+            {% endif %}
+          </li>
+          {% else %}
+          <li class="empty">No transactions this month.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="panel" id="budget-bills" aria-labelledby="budget-bills-title">
+        <div class="panel-head budget-section-head"><h2 id="budget-bills-title">Bills</h2><span>{{ money(budget.due_cents) }} due</span></div>
+        <details class="budget-add">
+          <summary>Add a bill</summary>
+          {{ bill_form() }}
+        </details>
+        <ul class="budget-records" role="list">
+          {% for bill in budget.bills %}
+          <li id="budget-bill-{{ bill.id }}">
+            <div class="budget-record-head">
+              <div><strong>{{ bill.title }}</strong><p>{% if bill.paid_on %}Paid <time datetime="{{ bill.paid_on }}">{{ bill.paid_on }}</time>{% else %}Due <time datetime="{{ bill.due_date }}">{{ bill.due_date }}</time>{% endif %}{% if bill.recurring %} · Monthly{% endif %}{% if bill.category_name %} · {{ bill.category_name }}{% endif %}</p></div>
+              <strong class="budget-record-amount">{{ money(bill.paid_amount_cents if bill.paid_amount_cents is not none else bill.amount_cents) }}</strong>
+            </div>
+            <details class="budget-edit">
+              <summary aria-label="Manage {{ bill.title }}">Manage bill</summary>
+              <form class="budget-fields" method="post" action="/budget/bills/{{ bill.id }}/payment">
+                {{ budget_fields() }}
+                <label>Paid on<input type="date" name="paid_on" value="{{ bill.paid_on or today }}" required></label>
+                <button type="submit">{{ 'Save paid date' if bill.paid_on else 'Mark paid' }}</button>
+              </form>
+                {% if bill.paid_on %}
+              <form class="budget-delete" method="post" action="/budget/bills/{{ bill.id }}/payment">
+                {{ budget_fields() }}
+                <input type="hidden" name="paid_on" value="">
+                <button type="submit" class="quiet">Undo payment</button>
+              </form>
+              {% endif %}
+              <details class="budget-edit budget-edit-bill">
+                <summary aria-label="Edit {{ bill.title }}">Edit bill details</summary>
+                {{ bill_form(bill) }}
+              </details>
+              {{ delete_form('/budget/bills/' ~ bill.id ~ '/delete', 'Delete bill') }}
+            </details>
+          </li>
+          {% else %}
+          <li class="empty">No bills this month.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <div class="budget-stack">
+      <section class="panel" id="budget-categories" aria-labelledby="budget-categories-title">
+        <h2 id="budget-categories-title">Plan and categories</h2>
+        <details class="budget-add">
+          <summary>Set planned income</summary>
+          <form class="budget-fields" method="post" action="/budget/plan">
+            {{ budget_fields() }}
+            {{ amount_field('Planned income (USD)', 'planned_income', budget.planned_income_cents) }}
+            <button type="submit">Save plan</button>
+          </form>
+        </details>
+        <details class="budget-add">
+          <summary>Add a category</summary>
+          <form class="budget-fields" method="post" action="/budget/categories">
+            {{ budget_fields() }}
+            <label>Category name<input name="name" maxlength="60" required></label>
+            <button type="submit">Add category</button>
+          </form>
+        </details>
+        <ul class="budget-records" role="list">
+          {% for category in budget.categories %}
+          <li>
+            <strong class="budget-category-name">{{ category.name }}</strong>
+            <dl class="budget-category-metrics">
+              <div><dt>Limit</dt><dd>{{ money(category.limit_cents) if category.limit_cents is not none else 'No limit' }}</dd></div>
+              <div><dt>Spent</dt><dd>{{ money(category.spent_cents) }}</dd></div>
+              <div><dt>Left</dt><dd{% if category.remaining_cents is not none and category.remaining_cents < 0 %} class="budget-danger"{% endif %}>{{ money(category.remaining_cents) if category.remaining_cents is not none else '—' }}</dd></div>
+            </dl>
+            <details class="budget-edit">
+              <summary aria-label="Edit {{ category.name }}">Edit category</summary>
+              <form class="budget-fields" method="post" action="/budget/categories/{{ category.id }}">
+                {{ budget_fields() }}
+                <label>Category name<input name="name" maxlength="60" value="{{ category.name }}" required></label>
+                <button type="submit">Rename</button>
+              </form>
+              <form class="budget-fields" method="post" action="/budget/limits">
+                {{ budget_fields() }}
+                <input type="hidden" name="category_id" value="{{ category.id }}">
+                {{ amount_field('Monthly limit (USD)', 'limit', category.limit_cents, false) }}
+                <button type="submit">Save limit</button>
+                <small class="budget-full budget-linked">Leave blank to clear this month’s limit.</small>
+              </form>
+            </details>
+          </li>
+          {% else %}
+          <li class="empty">No categories yet.</li>
+          {% endfor %}
+        </ul>
+        {% if next_month and budget.categories %}
+        <form class="budget-copy" method="post" action="/budget/copy-limits">
+          {{ budget_fields() }}
+          <button type="submit" class="quiet">Copy limits to next month</button>
+        </form>
+        {% endif %}
+      </section>
+
+      <section class="panel" id="budget-goals" aria-labelledby="budget-goals-title">
+        <h2 id="budget-goals-title">Savings goals</h2>
+        <details class="budget-add">
+          <summary>Add a goal</summary>
+          {{ goal_form('/budget/goals', 'Add goal') }}
+        </details>
+        <ul class="budget-records" role="list">
+          {% for goal in budget.goals %}
+          <li>
+            <div class="budget-record-head"><div><strong>{{ goal.title }}</strong><p>{{ money(goal.saved_cents) }} of {{ money(goal.target_cents) }} saved</p></div></div>
+            <progress class="budget-progress" max="{{ goal.target_cents }}" value="{{ [goal.saved_cents, goal.target_cents]|min }}" aria-label="Savings for {{ goal.title }}"></progress>
+            <details class="budget-edit">
+              <summary aria-label="Edit {{ goal.title }}">Edit goal</summary>
+              {{ goal_form('/budget/goals/' ~ goal.id ~ '/edit', 'Save goal', goal) }}
+              {{ delete_form('/budget/goals/' ~ goal.id ~ '/delete', 'Delete goal') }}
+            </details>
+          </li>
+          {% else %}
+          <li class="empty">No savings goals yet.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

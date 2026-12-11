@@ -1,0 +1,91 @@
+.life-roadmap { max-width: 64rem; margin: 0 0 2rem; scroll-margin-top: 1rem; }
+.life-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .85rem; margin-bottom: 1.2rem; align-items: start; }
+.life-overview-card { min-width: 0; overflow-wrap: anywhere; }
+.life-overview-card h3 { margin: 0 0 .6rem; font-size: 1.1rem; }
+.life-priorities { margin: 0 0 .6rem; padding-inline-start: 1.45rem; font-size: .9rem; }
+.life-upcoming { list-style: none; margin: 0; padding: 0; }
+.life-upcoming li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .05rem .65rem; padding: .45rem 0; }
+.life-upcoming li + li { border-top: 1px solid var(--line); }
+.life-upcoming a { min-width: 0; font-size: .9rem; font-weight: 700; }
+.life-upcoming li > span { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.life-editor > summary { width: fit-content; cursor: pointer; color: var(--accent); font-size: .86rem; font-weight: 750; padding: .55rem 0; }
+.life-editor > summary:focus-visible, .life-phase-summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.life-phase-body { scroll-margin-top: 5.5rem; }
+.life-milestone { scroll-margin-top: 1rem; }
+.life-phase-card { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); }
+.life-phase-current .life-phase-card, .life-phase-card:has(.life-phase-body:target) { border-color: var(--accent); }
+.life-phase-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem) 1rem; gap: .6rem .9rem; align-items: center; min-height: 44px; padding: 1rem 1.2rem; border-radius: 15px; list-style: none; cursor: pointer; }
+.life-phase-summary::-webkit-details-marker { display: none; }
+.life-phase-heading { display: grid; gap: .14rem; min-width: 0; overflow-wrap: anywhere; }
+.life-phase-state { color: var(--accent); font-size: .68rem; font-weight: 800; letter-spacing: .075em; text-transform: uppercase; }
+.life-phase-title { font-size: clamp(1.05rem, 2vw, 1.2rem); font-weight: 700; }
+.life-phase-range, .life-phase-progress { color: var(--muted); font-size: .8rem; }
+.life-phase-range { font-variant-numeric: tabular-nums; }
+.life-phase-progress { display: grid; gap: .3rem; }
+.life-phase-progress progress { width: 100%; height: .55rem; accent-color: var(--accent); }
+.life-disclosure { justify-self: end; color: var(--accent); }
+.life-disclosure::before { content: ""; display: block; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.life-phase-card[open] .life-disclosure::before { transform: rotate(45deg); }
+.life-phase-body { display: flow-root; border-top: 1px solid var(--line); padding: .65rem 1.2rem 1rem; }
+.life-notes { margin: .45rem 0; color: var(--muted); font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.life-fields { display: grid; gap: .6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+.life-fields label { min-width: 0; }
+.life-field { display: grid; align-content: start; gap: .3rem; min-width: 0; }
+.life-fields :is(input, select, textarea) { min-width: 0; }
+.life-fields textarea { resize: vertical; }
+.life-field-wide { grid-column: 1 / -1; }
+.life-fields button { justify-self: start; }
+.life-roadmap form button { min-height: 44px; }
+.life-phase-body .life-milestones { margin: .45rem 0; padding: 0; list-style: none; }
+.life-milestones .life-milestone { margin: 0; padding: .65rem .35rem .35rem; border-top: 1px solid var(--line); }
+.life-milestone:target { border-top-color: var(--accent); background: var(--highlight); }
+.life-milestone-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .4rem .8rem; }
+.life-milestone-head > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.life-milestone-head h3 { margin: 0; font-size: .98rem; }
+.life-milestone-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; margin: .25rem 0 0; color: var(--muted); font-size: .76rem; }
+.life-status { padding: .08rem .38rem; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; }
+.life-status-active { color: var(--accent); background: var(--highlight); }
+.life-status-confirmed, .life-completed { color: var(--accent); font-weight: 750; }
+.life-milestone-head button, .life-delete-form button { font-size: .84rem; }
+.life-delete-form { margin-top: .5rem; }
+.life-delete-form button { color: var(--error-text); }
+.life-add { margin-top: .25rem; border-top: 1px solid var(--line); }
+.life-ack { margin: 0 0 1rem; color: var(--accent); }
+.life-roadmap .meta { color: var(--muted); font-size: .87rem; }
+.life-roadmap a { color: var(--accent); }
+.life-add-phase { margin-bottom: 1rem; }
+.life-add-phase[open] > summary { margin-bottom: .7rem; }
+.life-timeline { position: relative; display: grid; gap: .75rem; }
+.life-timeline::before {
+  content: "";
+  position: absolute;
+  top: .75rem;
+  bottom: .75rem;
+  left: .35rem;
+  width: 2px;
+  background: var(--line);
+}
+.life-phase { position: relative; display: grid; grid-template-columns: .8rem minmax(0, 1fr); gap: .75rem; }
+.life-marker {
+  z-index: 1;
+  justify-self: center;
+  margin-top: 1.3rem;
+  width: .65rem;
+  height: .65rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--page);
+}
+.life-remove > summary { color: var(--error-text); }
+.life-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 620px) {
+  .life-overview { grid-template-columns: 1fr; }
+  .life-timeline { margin-left: .1rem; }
+  .life-phase { gap: .6rem; }
+  .life-phase-summary { grid-template-columns: minmax(0, 1fr) 1rem; padding: .85rem .8rem; }
+  .life-phase-progress { grid-column: 1; grid-row: 2; max-width: 11rem; }
+  .life-disclosure { grid-column: 2; grid-row: 1; }
+  .life-phase-body { padding: .55rem .75rem .75rem; }
+  .life-fields { grid-template-columns: minmax(0, 1fr); }
+}

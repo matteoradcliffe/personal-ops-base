@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="{{ profile.theme }}" data-accent="{{ profile.accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diary · Personal Ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/diary.css">
+  <script type="module" src="/static/diary.mjs"></script>
+</head>
+<body>
+<main class="workspace">
+  <header class="page-header">
+    <h1>Diary</h1>
+    <a class="page-link" href="/">Dashboard</a>
+  </header>
+  {% if notice %}<p class="diary-flash" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="error diary-flash" role="alert">{{ error }}</p>{% endif %}
+<div class="diary-layout">
+  <section class="panel diary-recorder" data-diary-recorder aria-labelledby="diary-capture-heading">
+    <h2 id="diary-capture-heading">New voice memo</h2>
+    <input id="diary-csrf" type="hidden" name="csrf" value="{{ token }}">
+    <div class="diary-level" data-capture-level hidden>
+      <span data-capture-time aria-label="Recording time">0:00</span>
+      <div class="diary-meter">
+        <label for="diary-meter">Mic level</label>
+        <meter id="diary-meter" min="0" max="1" value="0"></meter>
+      </div>
+    </div>
+    <audio data-draft-audio controls preload="metadata" aria-label="Preview your voice memo" hidden></audio>
+    <div class="diary-actions">
+      <button type="button" class="diary-record" data-start-recording disabled>Record</button>
+      <button type="button" class="diary-stop" data-stop-recording hidden>Stop</button>
+      <button type="button" data-save-recording hidden>Save memo</button>
+      <button type="button" class="quiet" data-discard-recording hidden>Discard</button>
+    </div>
+    <p class="diary-status" data-diary-status role="status">Record up to 5 minutes.</p>
+    <noscript><p>Enable JavaScript to record a voice memo.</p></noscript>
+  </section>
+
+  <section aria-labelledby="diary-history-heading">
+    <h2 id="diary-history-heading" class="diary-history-heading">Entries</h2>
+    {% if not transcription_available %}<p class="diary-status">Set up local transcription to generate transcript drafts automatically.</p>{% endif %}
+    <div class="diary-history">
+      {% for entry in entries %}
+      <article class="panel diary-entry" id="entry-{{ entry.id }}" data-diary-entry>
+        <div class="diary-entry-header">
+          <h3><time datetime="{{ entry.created_at }}">{{ entry.created_label }}</time></h3>
+          {% for emoji, label in mood_options if entry.mood == emoji %}
+          <span class="diary-mood">{{ emoji }} {{ label }}</span>
+          {% endfor %}
+        </div>
+        <audio controls preload="none" src="/diary/entries/{{ entry.id }}/audio" aria-label="Memo from {{ entry.created_label }}"></audio>
+        {% if entry.transcript %}<p class="diary-transcript">{{ entry.transcript }}</p>{% endif %}
+        {% if transcription_available %}
+        <div class="diary-analysis">
+          <button type="button" class="quiet" data-transcribe-url="/diary/entries/{{ entry.id }}/transcribe" aria-label="Transcribe memo from {{ entry.created_label }}" aria-controls="diary-edit-{{ entry.id }}" hidden>Transcribe memo</button>
+          <p class="diary-status" data-analysis-status role="status"></p>
+        </div>
+        {% endif %}
+        {% if entry.mood in profile_moods %}
+        <form method="post" action="/diary/entries/{{ entry.id }}/today-mood" class="diary-analysis">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <button type="submit" class="quiet">Use as today’s mood</button>
+        </form>
+        {% endif %}
+        <details class="diary-edit" id="diary-edit-{{ entry.id }}">
+          <summary>Edit entry</summary>
+          <form method="post" action="/diary/entries/{{ entry.id }}/edit" class="diary-form">
+            <input type="hidden" name="csrf" value="{{ token }}">
+            <div>
+              <label for="diary-transcript-{{ entry.id }}">Transcript</label>
+              <textarea id="diary-transcript-{{ entry.id }}" name="transcript" rows="4" maxlength="10000">{{ entry.transcript }}</textarea>
+            </div>
+            {% if transcription_available %}
+            <div class="diary-analysis-draft" data-transcript-draft hidden>
+              <label for="diary-draft-{{ entry.id }}">Generated transcript</label>
+              <textarea id="diary-draft-{{ entry.id }}" rows="4" readonly></textarea>
+              <button type="button" class="quiet" data-use-transcript>Use transcript</button>
+            </div>
+            {% endif %}
+            <div>
+              <label for="diary-mood-{{ entry.id }}">Mood</label>
+              <select id="diary-mood-{{ entry.id }}" name="mood">
+                <option value="">Choose a mood</option>
+                {% for emoji, label in mood_options %}
+                <option value="{{ emoji }}"{% if entry.mood == emoji %} selected{% endif %}>{{ emoji }} {{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if transcription_available %}
+            <div class="diary-analysis-draft" data-mood-draft hidden>
+              <p data-suggested-mood></p>
+              <button type="button" class="quiet" data-use-mood>Use emoji</button>
+            </div>
+            {% endif %}
+            <button type="submit">Save changes</button>
+          </form>
+          <form method="post" action="/diary/entries/{{ entry.id }}/delete" class="diary-delete">
+            <input type="hidden" name="csrf" value="{{ token }}">
+            <button type="submit" class="quiet" data-confirm="Delete this memo, its transcript, and mood?">Delete memo</button>
+          </form>
+        </details>
+      </article>
+      {% else %}
+      <p class="empty">Your saved voice memos will appear here.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+</main>
+</body>
+</html>

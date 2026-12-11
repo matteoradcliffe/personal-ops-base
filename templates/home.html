@@ -1,18 +1,117 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personal Ops</title><style>
-:root{font:1rem/1.5 system-ui;color:#172b30;background:#f7f8f5}body{max-width:48rem;margin:3rem auto;padding:0 1rem}
-section{border-top:1px solid #bdc9c4;padding:1rem 0}h1,h2{line-height:1.2}label{display:block;margin:.5rem 0}
-input,textarea,button{font:inherit;padding:.4rem .65rem;border:1px solid #778a82;border-radius:.3rem}
-textarea{width:100%;box-sizing:border-box}button{cursor:pointer;background:#1b4c43;color:white}li{margin:.5rem 0}
-</style></head><body><main><h1>Personal Ops</h1>
-<section><h2>Tasks</h2>
-<form method="post" action="/tasks"><input type="hidden" name="csrf" value="{{ token }}">
-<label>Task <input name="title" maxlength="180" required></label><label>Due date <input type="date" name="due"></label><button>Add task</button></form>
-<ul>{% for task in tasks %}<li><form method="post" action="/tasks/{{ task.todo_id }}/toggle">
-<input type="hidden" name="csrf" value="{{ token }}">{% if task.completed %}<s>{{ task.title }}</s>{% else %}{{ task.title }}{% endif %}
-{% if task.due_at %}<small>Due {{ task.due_at }}</small>{% endif %}
-<button>{{ "Reopen" if task.completed else "Complete" }}</button></form></li>{% endfor %}</ul></section>
-<section><h2>My plan</h2><form method="post" action="/plan"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="revision" value="{{ revision }}">
-<label for="plan">Plan text</label><textarea id="plan" name="content" rows="10" required>{{ plan }}</textarea><button>Save plan</button></form></section>
-</main></body></html>
+<html lang="en"{% if profile %} data-theme="{{ profile.theme }}" data-accent="{{ profile.accent }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/lock_in.mjs"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="page-header">
+      <h1>Personal Ops</h1>
+      <div class="page-header-actions">
+        {% if profile %}
+        <div class="profile-shortcut">
+          <a class="profile-link" href="/profile" aria-label="Profile settings">
+            {% if profile.has_avatar %}<img src="/profile/avatar" alt="" width="32" height="32">{% endif %}
+            <span>{{ profile.display_name or "Profile" }}</span>
+          </a>
+          {% if profile.mood %}<span class="profile-mood" role="img" aria-label="Daily mood {{ profile.mood }}">{{ profile.mood }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if not demo %}
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <button class="quiet">Sign out</button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+    <nav class="module-links" aria-label="Dashboard pages">
+      <a href="/diary">Diary</a>
+      <a href="/budget">Budget</a>
+      <a href="/roadmap">Long-Term Plan</a>
+    </nav>
+    {% if demo %}
+    <p class="demo-notice">Fictional tasks and plan. Both reset when you stop the demo.</p>
+    {% endif %}
+
+    <div class="dashboard">
+      <section class="panel tasks-panel" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Tasks</h2>
+        <form class="task-add" method="post" action="/tasks">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <label>Task<input name="title" maxlength="180" required></label>
+          <label>Due date<input type="date" name="due"></label>
+          <button>Add task</button>
+        </form>
+        {% if tasks %}
+        <ul class="task-list" role="list">
+          {% for task in tasks %}
+          <li class="task" data-task-row="{{ task.todo_id }}">
+            <div class="task-text">
+              {% if task.completed %}<s data-task-label>{{ task.title }}</s>
+              {% else %}<span data-task-label>{{ task.title }}</span>{% endif %}
+              {% if task.due_at %}<small>Due {{ task.due_at }}</small>{% endif %}
+            </div>
+            <div class="task-actions">
+              {% if not task.completed %}
+              <button type="button" class="quiet" data-lock-in-start-task="{{ task.todo_id }}" aria-label="Lock In on {{ task.title }}" hidden>Lock In</button>
+              {% endif %}
+              <form method="post" action="/tasks/{{ task.todo_id }}/toggle">
+                <input type="hidden" name="csrf" value="{{ token }}">
+                <button class="quiet" aria-label="{{ 'Reopen' if task.completed else 'Complete' }} {{ task.title }}">{{ "Reopen" if task.completed else "Complete" }}</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">No tasks yet.</p>
+        {% endif %}
+      </section>
+
+      <details class="panel lock-in" data-lock-in{% if demo %} data-demo{% endif %} open hidden>
+        <summary data-lock-in-summary>
+          <span>Lock In</span>
+          <span class="summary-time" data-lock-in-summary-time>25:00</span>
+        </summary>
+        <div class="lock-in-body">
+          <p class="lock-in-time" data-lock-in-time role="timer" aria-label="Time remaining">25:00</p>
+          <p class="lock-in-status" data-lock-in-status role="status">Ready to focus</p>
+          <p class="lock-in-task" data-lock-in-task hidden></p>
+          <div class="lock-in-actions">
+            <button type="button" data-timer-action="start">Start focus</button>
+            <button type="button" data-timer-action="pause" hidden>Pause</button>
+            <button type="button" data-timer-action="resume" hidden>Resume</button>
+            <button type="button" class="quiet" data-timer-action="reset" hidden>Reset</button>
+          </div>
+          <p class="lock-in-notice" data-lock-in-notice role="status"></p>
+          <details class="lock-in-options">
+            <summary>Timer settings</summary>
+            <form class="lock-in-settings" data-lock-in-settings>
+              <label>Focus (minutes)<input type="number" inputmode="numeric" name="focusMinutes" min="1" max="120" value="25" required></label>
+              <label>Break (minutes)<input type="number" inputmode="numeric" name="breakMinutes" min="1" max="60" value="5" required></label>
+              <label class="lock-in-chime"><input type="checkbox" name="chime"> Play a chime</label>
+              <button type="submit" class="quiet">Save timer settings</button>
+            </form>
+          </details>
+        </div>
+      </details>
+
+      <section class="panel plan-panel" aria-labelledby="plan-heading">
+        <h2 id="plan-heading">My plan</h2>
+        <form method="post" action="/plan">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <input type="hidden" name="revision" value="{{ revision }}">
+          <label for="plan">Plan text</label>
+          <textarea id="plan" spellcheck="true" name="content" rows="10" required>{{ plan }}</textarea>
+          <button>Save plan</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

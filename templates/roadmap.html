@@ -1,0 +1,212 @@
+{% macro form_tokens(revision=none) %}
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  {% if revision is not none %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+{% endmacro %}
+
+{% macro target_date(target) %}
+  {% if target|length == 4 %}
+    {{ target }}
+  {% else %}
+    {% set months = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec') %}
+    <time datetime="{{ target }}">{{ months[(target[5:7]|int) - 1] }}{% if target|length > 7 %} {{ target[8:10]|int }},{% endif %} {{ target[:4] }}</time>
+  {% endif %}
+{% endmacro %}
+
+{% macro milestone_form(phase_id, milestone=none) %}
+  {% set action = '/roadmap/milestones/' ~ milestone.id if milestone else '/roadmap/phases/' ~ phase_id ~ '/milestones' %}
+  {% set field_prefix = 'life-edit-' ~ milestone.id if milestone else 'life-add-' ~ phase_id %}
+  <form method="post" action="{{ action }}" class="life-fields">
+    {{ form_tokens(milestone.revision if milestone else none) }}
+    <label class="life-field-wide">Milestone<input type="text" name="title" maxlength="200" value="{{ milestone.title if milestone else '' }}" required></label>
+    {% if milestone %}
+    <div class="life-field life-field-wide">
+      <label for="{{ field_prefix }}-phase">Phase</label>
+      <select name="phase_id" id="{{ field_prefix }}-phase">
+        {% for phase in roadmap_phases %}<option value="{{ phase.id }}"{% if phase.id == phase_id %} selected{% endif %}>{{ phase.title }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="life-field">
+      <label for="{{ field_prefix }}-category">Category</label>
+      <select name="category" id="{{ field_prefix }}-category">
+        {% for category, label in roadmap_category_labels.items() %}<option value="{{ category }}"{% if milestone and category == milestone.category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="life-field">
+      <label for="{{ field_prefix }}-status">Status</label>
+      <select name="status" id="{{ field_prefix }}-status">
+        {% for status, label in roadmap_status_labels.items() %}<option value="{{ status }}"{% if (milestone and status == milestone.status) or (not milestone and status == 'active') %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <label class="life-field-wide">Target date (optional)
+      <input type="text" name="target" maxlength="10" value="{{ milestone.target if milestone else '' }}" placeholder="YYYY-MM" pattern="[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?" aria-describedby="life-target-format">
+    </label>
+    <label class="life-field-wide">Notes<textarea name="notes" rows="3" maxlength="8000">{{ milestone.notes if milestone else '' }}</textarea></label>
+    <button type="submit" class="life-field-wide">{{ 'Save milestone' if milestone else 'Add milestone' }}</button>
+  </form>
+{% endmacro %}
+
+{% macro phase_form(phase=none) %}
+  <form method="post" action="{{ '/roadmap/phases/' ~ phase.id if phase else '/roadmap/phases' }}" class="life-fields">
+    {{ form_tokens(phase.revision if phase else none) }}
+    <label class="life-field-wide">Phase title<input type="text" name="title" maxlength="200" value="{{ phase.title if phase else '' }}" required></label>
+    <label>Start year<input type="number" name="start_year" value="{{ phase.start_year if phase else current_year }}" min="1" max="9999" required></label>
+    <label>End year (optional)<input type="number" name="end_year" value="{{ phase.end_year if phase and phase.end_year is not none else '' }}" min="1" max="9999"></label>
+    <label>Starting age (optional)<input type="number" name="age_start" value="{{ phase.age_start if phase and phase.age_start is not none else '' }}" min="0" max="150"></label>
+    <label>Ending age (optional)<input type="number" name="age_end" value="{{ phase.age_end if phase and phase.age_end is not none else '' }}" min="0" max="150"></label>
+    <label class="life-field-wide">Phase notes<textarea name="notes" rows="4" maxlength="8000">{{ phase.notes if phase else '' }}</textarea></label>
+    <button type="submit" class="life-field-wide">{{ 'Save phase' if phase else 'Create phase' }}</button>
+  </form>
+{% endmacro %}
+
+<!doctype html>
+<html lang="en" data-theme="{{ profile.theme }}" data-accent="{{ profile.accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long-Term Plan · Personal Ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/roadmap.css">
+</head>
+<body>
+<main class="workspace">
+  <header class="page-header">
+    <h1>Long-Term Plan</h1>
+    <a class="page-link" href="/">Dashboard</a>
+  </header>
+  {% if demo %}<p class="demo-notice">Demo mode uses fictional records.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% elif message %}<p class="life-ack" role="status">{{ message }}</p>{% endif %}
+<section class="life-roadmap" id="life-roadmap">
+  <div class="life-overview" id="life-overview">
+    {% if roadmap_phases %}
+    <section class="panel life-overview-card" aria-labelledby="life-upcoming-title">
+      <h3 id="life-upcoming-title">Upcoming milestones</h3>
+      {% if roadmap_upcoming %}
+      <ul class="life-upcoming">
+        {% for milestone in roadmap_upcoming %}
+        <li><a href="#life-milestone-{{ milestone.id }}">{{ milestone.title }}</a><span>{{ target_date(milestone.target) }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="meta">No upcoming milestones with a target date.</p>{% endif %}
+    </section>
+    {% endif %}
+    <section class="panel life-overview-card" aria-labelledby="life-priorities-title">
+      <h3 id="life-priorities-title">Priorities &amp; career direction</h3>
+      {% if roadmap_overview.core_priorities %}
+      <ol class="life-priorities">
+        {% for line in roadmap_overview.core_priorities.splitlines() %}{% if line.strip() %}<li>{{ line }}</li>{% endif %}{% endfor %}
+      </ol>
+      {% endif %}
+      {% if roadmap_overview.career_preferences %}<p class="life-notes">{{ roadmap_overview.career_preferences }}</p>{% endif %}
+      <details class="life-editor">
+        <summary>Edit priorities &amp; current phase</summary>
+        <form method="post" action="/roadmap/overview" class="life-fields">
+          {{ form_tokens(roadmap_overview.revision) }}
+          <div class="life-field life-field-wide">
+            <label for="life-current-phase">Current phase</label>
+            <select name="current_phase_id" id="life-current-phase">
+              <option value=""{% if roadmap_overview.current_phase_id is none %} selected{% endif %}>Automatic (by year)</option>
+              {% for phase in roadmap_phases %}<option value="{{ phase.id }}"{% if roadmap_overview.current_phase_id == phase.id %} selected{% endif %}>{{ phase.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <label class="life-field-wide">Core priorities (one per line)<textarea name="core_priorities" rows="6" maxlength="8000">{{ roadmap_overview.core_priorities }}</textarea></label>
+          <label class="life-field-wide">Career preferences<textarea name="career_preferences" rows="4" maxlength="8000">{{ roadmap_overview.career_preferences }}</textarea></label>
+          <button type="submit" class="life-field-wide">Save preferences</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <details class="panel life-add-phase"{% if not roadmap_phases %} open{% endif %}>
+    <summary>Add a phase</summary>
+    {{ phase_form() }}
+  </details>
+  <span class="life-visually-hidden" id="life-target-format">Enter a year, year and month, or year, month and day, separated by hyphens.</span>
+  <div class="life-timeline" id="life-timeline">
+    {% for phase in roadmap_phases %}
+    {% set complete, tracked = roadmap_progress[phase.id] %}
+    {% set current = phase.id == roadmap_current_id %}
+    {% set upcoming = phase.id == roadmap_next_id|default(none) %}
+    <div class="life-phase{% if current %} life-phase-current{% endif %}">
+      <div class="life-marker" aria-hidden="true"></div>
+      <details class="life-phase-card"{% if current %} open{% endif %}>
+        <summary class="life-phase-summary">
+          <span class="life-phase-heading">
+            {% if current %}<span class="life-phase-state" aria-current="step">Current phase</span>{% elif upcoming %}<span class="life-phase-state">Next phase</span>{% endif %}
+            <span class="life-phase-title">{{ phase.title }}</span>
+            <span class="life-phase-range">{{ phase.start_year }}{% if phase.end_year is none %} onward{% elif phase.end_year != phase.start_year %}–{{ phase.end_year }}{% endif %}{% if phase.age_start is not none %} <span aria-hidden="true">·</span> Age {{ phase.age_start }}{% if phase.age_end is none %}+{% elif phase.age_end != phase.age_start %}–{{ phase.age_end }}{% endif %}{% endif %}</span>
+          </span>
+          {% if tracked %}
+          <span class="life-phase-progress">
+            <span>{{ complete }} of {{ tracked }} complete</span>
+            <progress value="{{ complete }}" max="{{ tracked }}" aria-label="{{ phase.title }} progress"></progress>
+          </span>
+          {% else %}<span class="life-phase-progress">No tracked goals</span>{% endif %}
+          <span class="life-disclosure" aria-hidden="true"></span>
+        </summary>
+
+        <div class="life-phase-body" id="life-phase-{{ phase.id }}">
+          {% if phase.notes %}<p class="life-notes">{{ phase.notes }}</p>{% endif %}
+          <details class="life-editor">
+            <summary>Edit phase</summary>
+            {{ phase_form(phase) }}
+          </details>
+
+          <ul class="life-milestones" role="list">
+            {% for milestone in roadmap_groups[phase.id] %}
+            <li class="life-milestone" id="life-milestone-{{ milestone.id }}">
+              <div class="life-milestone-head">
+                <div>
+                  <h3>{{ milestone.title }}</h3>
+                  <p class="life-milestone-meta">
+                    <span>{{ roadmap_category_labels[milestone.category] }}</span>
+                    <span class="life-status life-status-{{ milestone.status }}">{{ roadmap_status_labels[milestone.status] }}</span>
+                    {% if milestone.completed %}<span class="life-completed">Complete</span>{% endif %}
+                    {% if milestone.target %}<span>{{ target_date(milestone.target) }}</span>{% endif %}
+                  </p>
+                </div>
+                {% if milestone.completed or milestone.status in ('active', 'confirmed') %}
+                <form method="post" action="/roadmap/milestones/{{ milestone.id }}/complete">
+                  {{ form_tokens(milestone.revision) }}
+                  <input type="hidden" name="completed" value="{{ '0' if milestone.completed else '1' }}">
+                  <button type="submit" class="quiet" aria-label="{{ ('Reopen ' ~ milestone.title) if milestone.completed else ('Mark complete · ' ~ milestone.title) }}">{{ 'Reopen' if milestone.completed else 'Mark complete' }}</button>
+                </form>
+                {% endif %}
+              </div>
+              {% if milestone.notes %}<p class="life-notes">{{ milestone.notes }}</p>{% endif %}
+              <details class="life-editor life-milestone-editor">
+                <summary aria-label="Edit milestone · {{ milestone.title }}">Edit milestone</summary>
+                {{ milestone_form(phase.id, milestone) }}
+                <details class="life-editor life-remove">
+                  <summary>Remove milestone</summary>
+                  <form method="post" action="/roadmap/milestones/{{ milestone.id }}/delete" class="life-delete-form">
+                    {{ form_tokens(milestone.revision) }}
+                    <button type="submit" class="quiet">Confirm removal</button>
+                  </form>
+                </details>
+              </details>
+            </li>
+            {% endfor %}
+          </ul>
+          <details class="life-editor life-add">
+            <summary>Add a milestone</summary>
+            {{ milestone_form(phase.id) }}
+          </details>
+          {% if not roadmap_groups[phase.id] %}
+          <details class="life-editor life-remove">
+            <summary>Remove empty phase</summary>
+            <form method="post" action="/roadmap/phases/{{ phase.id }}/delete" class="life-delete-form">
+              {{ form_tokens(phase.revision) }}
+              <button type="submit" class="quiet">Confirm removal</button>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+</main>
+</body>
+</html>

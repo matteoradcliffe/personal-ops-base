@@ -1,0 +1,57 @@
+.budget-page { max-width: 68rem; }
+.budget-month, .budget-sections { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.budget-month { justify-content: space-between; min-width: min(100%, 13rem); }
+.budget-month a { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; text-decoration: none; font-size: 1.3rem; color: var(--accent); }
+.budget-sections { margin: 0 0 1rem; }
+.budget-sections a { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 99px; color: var(--text); font-size: .82rem; font-weight: 750; text-decoration: none; background: var(--surface); }
+.budget-sections a:hover, .budget-month a:hover { border-color: var(--accent); color: var(--accent); }
+.budget-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 .85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.budget-metrics > div { padding: .75rem 1rem; min-width: 0; }
+.budget-metrics > div + div { border-left: 1px solid var(--line); }
+.budget-metrics dt, .budget-category-metrics dt { color: var(--muted); font-size: .8rem; }
+.budget-metrics dd, .budget-category-metrics dd { margin: .15rem 0 0; font-variant-numeric: tabular-nums; font-weight: 750; overflow-wrap: anywhere; }
+.budget-metrics dd { font-size: clamp(1rem, 2vw, 1.35rem); }
+.budget-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.budget-stack { display: grid; min-width: 0; gap: 1rem; }
+.budget-section-head { margin-bottom: .5rem; }
+.budget-section-head span { color: var(--muted); font-size: .84rem; }
+.budget-add, .budget-edit { margin-top: .65rem; }
+.budget-add summary, .budget-edit summary { width: fit-content; padding: .48rem 0; color: var(--accent); font-weight: 750; font-size: .85rem; cursor: pointer; }
+.budget-add summary:focus-visible, .budget-edit summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.budget-fields { display: grid; gap: .55rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; margin: .3rem 0 .45rem; padding: .8rem; border: 1px solid var(--line); border-radius: 7px; background: var(--highlight); }
+.budget-full { grid-column: 1 / -1; }
+.budget-fields button { justify-self: start; }
+.budget-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.budget-check input { width: auto; accent-color: var(--accent); }
+.budget-page button { min-height: 44px; }
+.budget-records { list-style: none; margin: .75rem 0 0; padding: 0; }
+.budget-records > li { padding: .75rem 0; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+.budget-records > li:target { border-top-color: var(--accent); }
+.budget-record-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .85rem; overflow-wrap: anywhere; }
+.budget-record-head p, .budget-linked { margin: .2rem 0 0; color: var(--muted); font-size: .82rem; }
+.budget-record-amount { font-variant-numeric: tabular-nums; }
+.budget-income { color: var(--accent); }
+.budget-danger { color: var(--error-text); }
+.budget-delete { display: inline-block; margin: .25rem .35rem .1rem 0; }
+.budget-category-name { overflow-wrap: anywhere; }
+.budget-category-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; margin: .35rem 0 0; font-size: .86rem; }
+.budget-copy { margin-top: .6rem; }
+.budget-progress { width: min(100%, 16rem); margin: .55rem 0 0; accent-color: var(--accent); }
+
+@media (max-width: 760px) { .budget-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) {
+  .budget-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .budget-metrics > div:nth-child(3) { border-left: 0; }
+  .budget-metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 370px) { .budget-fields, .budget-category-metrics { grid-template-columns: minmax(0, 1fr); } }
+
+.budget-month-controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .55rem .85rem; margin-bottom: 1rem; }
+.budget-month-picker { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: end; gap: .3rem .45rem; }
+.budget-month-picker label { grid-column: 1 / -1; }
+.budget-field { display: grid; min-width: 0; gap: .3rem; }
+.budget-notice { padding: .55rem .75rem; margin-bottom: .75rem; border: 1px solid var(--highlight-border); border-radius: .45rem; background: var(--highlight); }
+.budget-edit-bill { margin-top: .35rem; }
+.budget-records > li:last-child { padding-bottom: 0; }
+.budget-page a { text-underline-offset: .2em; }
+.budget-linked a { color: var(--accent); }
