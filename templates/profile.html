@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="{{ profile.theme }}" data-accent="{{ profile.accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile · Personal Ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="workspace profile-page">
+    <header class="page-header">
+      <h1>Profile</h1>
+      <a class="page-link" href="/">Dashboard</a>
+    </header>
+    {% if error %}<p class="error profile-feedback" role="alert">{{ error }}</p>{% endif %}
+    {% if notice %}<p class="profile-feedback" role="status">{{ notice }}</p>{% endif %}
+    <div class="profile-grid">
+      <section class="panel profile-panel" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Appearance</h2>
+        <form class="profile-form" method="post" action="/profile">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <label>Display name<input name="display_name" value="{{ profile.display_name }}" maxlength="80" autocomplete="nickname"></label>
+          <div class="profile-options">
+            <div class="profile-field">
+              <label for="profile-theme">Theme</label>
+              <select id="profile-theme" name="theme">
+                {% for value, label in themes %}
+                <option value="{{ value }}"{% if value == profile.theme %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="profile-field">
+              <label for="profile-accent">Accent color</label>
+              <select id="profile-accent" name="accent">
+                {% for value, label in accents %}
+                <option value="{{ value }}"{% if value == profile.accent %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <button>Save appearance</button>
+        </form>
+      </section>
+
+      <section class="panel profile-panel" aria-labelledby="photo-heading">
+        <h2 id="photo-heading">Profile photo</h2>
+        {% if profile.has_avatar %}
+        <img class="profile-preview" src="/profile/avatar" alt="Your profile photo" width="88" height="88">
+        {% endif %}
+        <form class="profile-form" method="post" action="/profile/avatar" enctype="multipart/form-data">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <div class="profile-field">
+            <label for="profile-photo">Choose a photo</label>
+            <input id="profile-photo" type="file" name="avatar" accept="image/png,image/jpeg" aria-describedby="photo-formats" required>
+            <p class="profile-hint" id="photo-formats">PNG or JPEG, up to 10 MB.</p>
+          </div>
+          <button>Save photo</button>
+        </form>
+        {% if profile.has_avatar %}
+        <form class="profile-remove" method="post" action="/profile/avatar/remove">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <button class="quiet">Remove photo</button>
+        </form>
+        {% endif %}
+      </section>
+
+      <section class="panel profile-panel" aria-labelledby="mood-heading">
+        <h2 id="mood-heading">Daily mood</h2>
+        <form class="profile-form" method="post" action="/profile/mood">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <div class="profile-field">
+            <label for="profile-mood">Today's mood</label>
+            <select id="profile-mood" name="mood">
+              <option value="">No mood</option>
+              {% for emoji, label in moods %}
+              <option value="{{ emoji }}"{% if emoji == profile.mood %} selected{% endif %}>{{ emoji }} {{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button>Save mood</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
