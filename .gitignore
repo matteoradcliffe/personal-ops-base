@@ -19,6 +19,7 @@
 !/life_roadmap.py
 !/roadmap_routes.py
 !/setup.ps1
+!/setup_starter.py
 !/start.ps1
 !/templates/
 /templates/*

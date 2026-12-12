@@ -2,40 +2,53 @@
 
 Personal Ops is a private, local dashboard for tasks, an editable plan, and a focus timer. Open **Profile** to add a photo, pick colors, and set your daily mood. Use **Diary** for voice memos, **Budget** for income, spending and bills, and **Long-Term Plan** to add phases and track milestones. A new install starts with empty personal records.
 
-## Windows setup
+## Get started
 
-Copy the HTTPS clone URL from GitHub’s **Code** menu. Replace `REPOSITORY_URL` below with that URL.
+1. Install [Git](https://git-scm.com/downloads) and [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, open a fresh PowerShell window after installing them. On Linux, install your distribution’s Python venv package if Python reports that `venv` or `ensurepip` is missing.
+2. On this GitHub repository, open **Code → HTTPS** and copy the URL. Paste it in place of `REPOSITORY_URL`, then run these commands.
 
-```powershell
-git clone "REPOSITORY_URL"
-cd personal-ops-base
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
-```
+   ```sh
+   git clone "REPOSITORY_URL"
+   cd personal-ops-base
+   ```
 
-Setup checks for Python 3.11 or newer, installs the pinned packages in `.venv`, prompts for a dashboard password, and opens the app. Use at least 12 characters. If Python is missing, install it with the instructions printed by setup, open a new PowerShell window, and run setup again. [Official Python downloads](https://www.python.org/downloads/)
+3. Run setup for your operating system. Setup creates `.venv`, installs and checks the dashboard dependencies, and asks you to choose a password of at least 12 characters. Your password input stays hidden. The app opens at [http://127.0.0.1:8765](http://127.0.0.1:8765).
 
-Sign in at the page setup opens. Press **Ctrl+C** in the terminal to stop the app. Rerunning setup keeps your records and password.
+   **Windows PowerShell**
 
-## Start the dashboard
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+
+   **macOS and Linux**
+
+   ```sh
+   python3 setup_starter.py
+   ```
+
+4. Sign in with the password you chose. Press **Ctrl+C** in the terminal to stop the dashboard. Rerunning setup keeps your existing account and records.
+
+### Start again
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-Add `-Demo` to setup or start to try a temporary dashboard with fictional records. Add `-Port 8766` to use a different port. The default address is `http://127.0.0.1:8765`.
+On macOS and Linux, run `.venv/bin/python dashboard.py` from the clone.
 
-## macOS and Linux
+### Try the fictional demo
 
-From your clone, use Python 3.11 or later.
+Add `-Demo` to either PowerShell script or `--demo` to either Python command. Demo mode uses a temporary data directory and skips the account prompt. Your own records are stored separately.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python dashboard.py --setup
-.venv/bin/python dashboard.py
-```
+### Setup options
 
-Add `--demo` to the last command for the fictional preview.
+| What you need | PowerShell | Python |
+| --- | --- | --- |
+| Set up now and start later | `-NoLaunch` | `--no-launch` |
+| Start without opening a browser | `-NoBrowser` | `--no-browser` |
+| Use another port if 8765 is busy | `-Port 8766` | `--port 8766` |
+
+Use the setup command for the first row. Either the setup or start command accepts the other options. If setup stops, fix the error and run the same command again.
 
 ## Optional offline Diary transcription
 
@@ -56,7 +69,7 @@ Model setup downloads the speech model once. Transcription runs on your computer
 
 ## Data and development
 
-The dashboard listens only on your computer. Each install keeps tasks, password verification data, and plan revisions in `~/.personal-ops-base`. Set `OPS_BASE_DATA_DIR` before setup to choose a different directory outside the checkout. Profile changes are stored with your local records. Your mood clears on the next local day. The timer saves its current state in your browser.
+The dashboard listens only on your computer. Tasks, plans, profile settings and photos, Diary recordings, budgets, and password verification data are stored in `~/.personal-ops-base` by default. Set `OPS_BASE_DATA_DIR` before setup and start to use a different directory outside the checkout. Your mood clears on the next local day. The timer saves its current state in your browser.
 
 `dashboard.py` connects the local routes. `todos.py` and `plan.py` handle storage, and `templates/` and `static/` contain the interface. Add reusable source files to the Git allowlist and keep local data outside the checkout. Run the starter tests with `python -m unittest discover -s tests` using the project virtual environment.
 
